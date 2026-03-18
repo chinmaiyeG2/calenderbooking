@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendly — Book an Appointment</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --white: #ffffff;
+    --off-white: #fafaf8;
+    --cream: #f5f3ee;
+    --stone-50: #f8f7f4;
+    --stone-100: #eeebe4;
+    --stone-200: #ddd9cf;
+    --stone-400: #a09b8e;
+    --stone-600: #6b6459;
+    --stone-800: #2e2a24;
+    --ink: #1a1714;
+    --accent: #c4773a;
+    --accent-light: #f0e2d4;
+    --accent-dark: #9d5e2b;
+    --success: #3a7a5c;
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--off-white);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(196,119,58,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(196,119,58,0.04) 0%, transparent 50%);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 580px;
+    background: var(--white);
+    border: 1px solid var(--stone-100);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow:
+      0 2px 4px rgba(0,0,0,0.03),
+      0 8px 32px rgba(0,0,0,0.07),
+      0 32px 80px rgba(0,0,0,0.05);
+    animation: fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── LEFT PANEL ───────────────────────────────────────── */
+  .sidebar {
+    background: var(--stone-50);
+    border-right: 1px solid var(--stone-100);
+    padding: 2.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .host-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-light), var(--stone-200));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 2px solid var(--white);
+    box-shadow: 0 2px 8px rgba(196,119,58,0.15);
+  }
+
+  .host-name {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-top: 0.25rem;
+  }
+
+  .meeting-type {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: var(--font-mono);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--stone-200);
+  }
+
+  .meta-list { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  .meta-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    font-size: 0.855rem;
+    color: var(--stone-600);
+  }
+
+  .meta-item svg { flex-shrink: 0; margin-top: 1px; }
+
+  .meta-label { font-weight: 500; color: var(--ink); display: block; font-size: 0.8rem; }
+
+  .selected-summary {
+    background: var(--accent-light);
+    border: 1px solid rgba(196,119,58,0.2);
+    border-radius: 10px;
+    padding: 1rem;
+    font-size: 0.82rem;
+    color: var(--stone-600);
+    display: none;
+  }
+
+  .selected-summary.visible { display: block; }
+  .selected-summary .date-display {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 0.25rem;
+  }
+
+  /* ─── MAIN AREA ─────────────────────────────────────────── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    padding: 2.5rem 2.5rem;
+  }
+
+  .step-nav {
+    display: flex;
+    gap: 0;
+    margin-bottom: 2.5rem;
+    position: relative;
+  }
+
+  .step-nav::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: var(--stone-100);
+  }
+
+  .step-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--stone-400);
+    padding: 0 0 0.85rem;
+    margin-right: 2rem;
+    position: relative;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .step-btn.active { color: var(--ink); }
+
+  .step-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    z-index: 1;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .step-btn.done { color: var(--accent); cursor: pointer; }
+  .step-btn:disabled { cursor: default; opacity: 0.5; }
+
+  /* ─── STEP PANELS ───────────────────────────────────────── */
+  .step-panel { display: none; flex: 1; flex-direction: column; }
+  .step-panel.active { display: flex; animation: panelIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateX(12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 1.65rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 0.4rem;
+    line-height: 1.2;
+  }
+
+  .section-sub {
+    font-size: 0.84rem;
+    color: var(--stone-400);
+    margin-bottom: 1.75rem;
+  }
+
+  /* ─── CALENDAR ──────────────────────────────────────────── */
+  .cal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .cal-month {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .cal-nav {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .cal-nav-btn {
+    width: 32px; height: 32px;
+    background: none;
+    border: 1px solid var(--stone-200);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--stone-600);
+    transition: all 0.15s;
+  }
+
+  .cal-nav-btn:hover { background: var(--stone-50); border-color: var(--stone-400); color: var(--ink); }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+
+  .cal-dow {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--stone-400);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    padding: 0.4rem 0;
+  }
+
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 400;
+    color: var(--stone-600);
+    position: relative;
+    transition: all 0.15s;
+  }
+
+  .cal-day:not(.empty):not(.past):hover { background: var(--cream); color: var(--ink); }
+
+  .cal-day.today {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .cal-day.today::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  .cal-day.past, .cal-day.empty { color: var(--stone-200); cursor: default; pointer-events: none; }
+
+  .cal-day.has-slots::before {
+    content: '';
+    position: absolute;
+    top: 5px; right: 6px;
+    width: 5px; height: 5px;
+    background: rgba(196,119,58,0.35);
+    border-radius: 50%;
+  }
+
+  .cal-day.selected {
+    background: var(--ink) !important;
+    color: var(--white) !important;
+  }
+
+  .cal-day.selected::after { background: var(--white); }
+  .cal-day.selected::before { display: none; }
+
+  /* ─── TIME SLOTS ────────────────────────────────────────── */
+  .time-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .time-slot {
+    padding: 0.6rem 0.5rem;
+    border: 1.5px solid var(--stone-100);
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+    color: var(--stone-600);
+    font-weight: 400;
+    transition: all 0.15s;
+    background: var(--white);
+  }
+
+  .time-slot:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+  .time-slot.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  .time-slot.unavailable {
+    opacity: 0.35;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .time-section-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--stone-400);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    margin: 1.1rem 0 0.5rem;
+    grid-column: 1 / -1;
+  }
+
+  /* ─── FORM ──────────────────────────────────────────────── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.77rem;
+    font-weight: 500;
+    color: var(--stone-600);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+  }
+
+  input, textarea, select {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--white);
+    border: 1.5px solid var(--stone-100);
+    border-radius: 10px;
+    padding: 0.7rem 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(196,119,58,0.08);
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  input::placeholder, textarea::placeholder { color: var(--stone-200); }
+
+  .form-row-tip {
+    font-size: 0.77rem;
+    color: var(--stone-400);
+    grid-column: 1 / -1;
+    margin-top: -0.3rem;
+  }
+
+  /* ─── BUTTONS ───────────────────────────────────────────── */
+  .btn-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+
+  .btn {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: none;
+    border-radius: 10px;
+    padding: 0.7rem 1.6rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-ghost {
+    background: var(--stone-50);
+    color: var(--stone-600);
+    border: 1px solid var(--stone-100);
+  }
+
+  .btn-ghost:hover { background: var(--stone-100); color: var(--ink); }
+
+  .btn-primary {
+    background: var(--ink);
+    color: var(--white);
+  }
+
+  .btn-primary:hover { background: #2e2a24dd; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ─── SUCCESS ───────────────────────────────────────────── */
+  .success-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 1.25rem;
+    padding: 2rem;
+    animation: panelIn 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .success-icon {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d4edda, #a8d5b5);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--success);
+    margin-bottom: 0.5rem;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.2s both;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.5); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .success-title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .success-sub { font-size: 0.875rem; color: var(--stone-600); max-width: 280px; line-height: 1.6; }
+
+  .success-detail {
+    background: var(--stone-50);
+    border: 1px solid var(--stone-100);
+    border-radius: 12px;
+    padding: 1rem 1.4rem;
+    font-size: 0.83rem;
+    color: var(--stone-600);
+    text-align: left;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .success-detail-row { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.3rem 0; }
+  .success-detail-row + .success-detail-row { border-top: 1px solid var(--stone-100); }
+  .success-detail-label { color: var(--stone-400); font-family: var(--font-mono); font-size: 0.72rem; min-width: 60px; margin-top: 1px; }
+  .success-detail-val { font-weight: 500; color: var(--ink); }
+
+  .btn-new {
+    background: var(--accent-light);
+    color: var(--accent);
+    border: 1px solid rgba(196,119,58,0.2);
+    border-radius: 10px;
+    padding: 0.7rem 1.6rem;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.18s;
+  }
+
+  .btn-new:hover { background: var(--accent); color: white; }
+
+  /* ─── STEP 2 LAYOUT ─────────────────────────────────────── */
+  .step2-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+    flex: 1;
+  }
+
+  .step2-left, .step2-right { display: flex; flex-direction: column; }
+  .step2-right-label {
+    font-size: 0.77rem;
+    font-weight: 500;
+    color: var(--stone-600);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    margin-bottom: 0.75rem;
+  }
+
+  /* ─── SCROLLABLE SLOTS ──────────────────────────────────── */
+  .slots-scroll {
+    overflow-y: auto;
+    flex: 1;
+    max-height: 380px;
+    padding-right: 4px;
+  }
+
+  .slots-scroll::-webkit-scrollbar { width: 4px; }
+  .slots-scroll::-webkit-scrollbar-track { background: var(--stone-50); border-radius: 2px; }
+  .slots-scroll::-webkit-scrollbar-thumb { background: var(--stone-200); border-radius: 2px; }
+
+  .no-date-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    color: var(--stone-400);
+    font-size: 0.84rem;
+    gap: 0.75rem;
+    text-align: center;
+  }
+
+  .no-date-msg svg { opacity: 0.4; }
+
+  /* tooltip-style duration badge */
+  .duration-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+    margin-bottom: 1.25rem;
+  }
+
+  .meet-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: #f0f4ff;
+    border: 1.5px solid #d0dcff;
+    border-radius: 12px;
+    padding: 0.9rem 1.2rem;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .meet-icon {
+    width: 36px; height: 36px;
+    background: #fff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .meet-info { flex: 1; min-width: 0; }
+
+  .meet-label {
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: #6b7eb5;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.2rem;
+  }
+
+  .meet-link {
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+    color: #3b5bdb;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+
+  .meet-link:hover { text-decoration: underline; }
+
+  .meet-join-btn {
+    background: #3b5bdb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-body);
+    flex-shrink: 0;
+    transition: background 0.15s;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .meet-join-btn:hover { background: #2f4bc4; }
+
+  .btn-gcal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    background: #fff;
+    color: #3c4043;
+    border: 1.5px solid var(--stone-200);
+    border-radius: 10px;
+    padding: 0.65rem 1.4rem;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.18s;
+    text-decoration: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  }
+
+  .btn-gcal:hover {
+    border-color: #4285f4;
+    color: #4285f4;
+    box-shadow: 0 2px 10px rgba(66,133,244,0.15);
+    transform: translateY(-1px);
+  }
+
+  .btn-gcal svg { flex-shrink: 0; }
+    .app { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--stone-100); padding: 1.75rem; }
+    .main { padding: 1.75rem; }
+    .step2-layout { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+    .time-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div>
+      <div class="host-avatar">CG</div>
+      <div style="margin-top:0.85rem;">
+        <div class="meeting-type">Consultation</div>
+        <div class="host-name">Chinmaiye<br>Gandhi</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <ul class="meta-list">
+      <li class="meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <div>
+          <span class="meta-label">Duration</span>
+          30 minutes
+        </div>
+      </li>
+      <li class="meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <div>
+          <span class="meta-label">Format</span>
+          Video call (Google Meet)
+        </div>
+      </li>
+      <li class="meta-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <div>
+          <span class="meta-label">Timezone</span>
+          Your local time
+        </div>
+      </li>
+    </ul>
+
+    <div class="divider"></div>
+
+    <div class="selected-summary" id="selectedSummary">
+      <div class="date-display" id="summaryDate">—</div>
+      <div id="summaryTime" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--accent-dark);margin-top:0.15rem;"></div>
+    </div>
+
+    <div style="margin-top:auto;font-size:0.72rem;color:var(--stone-400);line-height:1.5;">
+      Your data is kept private and will only be shared with the host.
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- Step nav -->
+    <nav class="step-nav">
+      <button class="step-btn active" id="nav1" onclick="goToStep(1)">01 · Date</button>
+      <button class="step-btn" id="nav2" onclick="goToStep(2)" disabled>02 · Time</button>
+      <button class="step-btn" id="nav3" onclick="goToStep(3)" disabled>03 · Details</button>
+    </nav>
+
+    <!-- ─ Step 1: Pick a date ─────────────────────────────── -->
+    <div class="step-panel active" id="step1">
+      <div class="section-title">Choose a date</div>
+      <p class="section-sub">Available slots are highlighted below.</p>
+
+      <div class="cal-header">
+        <div class="cal-month" id="calMonthLabel"></div>
+        <div class="cal-nav">
+          <button class="cal-nav-btn" onclick="prevMonth()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="cal-nav-btn" onclick="nextMonth()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cal-grid" id="calGrid"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="step1Next" onclick="goToStep(2)" disabled>
+          Continue →
+        </button>
+      </div>
+    </div>
+
+    <!-- ─ Step 2: Pick a time ─────────────────────────────── -->
+    <div class="step-panel" id="step2">
+      <div class="section-title">Select a time</div>
+      <p class="section-sub" id="step2Sub">Pick an available slot.</p>
+
+      <div class="step2-layout">
+        <div class="step2-left">
+          <div class="cal-header" style="margin-bottom:1rem;">
+            <div class="cal-month" id="calMonthLabel2" style="font-size:1rem;"></div>
+            <div class="cal-nav">
+              <button class="cal-nav-btn" onclick="prevMonth()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button class="cal-nav-btn" onclick="nextMonth()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="cal-grid" id="calGrid2" style="gap:2px;font-size:0.8rem;"></div>
+        </div>
+
+        <div class="step2-right">
+          <div class="step2-right-label">Available times</div>
+          <div class="slots-scroll" id="slotsContainer">
+            <div class="no-date-msg">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Select a date to see available times
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goToStep(1)">← Back</button>
+        <button class="btn btn-primary" id="step2Next" onclick="goToStep(3)" disabled>Continue →</button>
+      </div>
+    </div>
+
+    <!-- ─ Step 3: Details ────────────────────────────────── -->
+    <div class="step-panel" id="step3">
+      <div class="section-title">Your details</div>
+      <p class="section-sub">We'll send a confirmation to your email.</p>
+
+      <div class="duration-badge" id="confirmBadge">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        —
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>First name</label>
+          <input type="text" id="firstName" placeholder="Jane">
+        </div>
+        <div class="form-group">
+          <label>Last name</label>
+          <input type="text" id="lastName" placeholder="Doe">
+        </div>
+        <div class="form-group full">
+          <label>Email address</label>
+          <input type="email" id="email" placeholder="jane@example.com">
+        </div>
+        <div class="form-group full">
+          <label>What would you like to discuss?</label>
+          <textarea id="agenda" placeholder="A brief description of your goals or questions…"></textarea>
+        </div>
+        <div class="form-row-tip">All fields are required.</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goToStep(2)">← Back</button>
+        <button class="btn btn-primary" id="submitBtn" onclick="submitBooking()">Confirm booking</button>
+      </div>
+    </div>
+
+    <!-- ─ Success ─────────────────────────────────────────── -->
+    <div class="step-panel" id="stepSuccess">
+      <div class="success-panel">
+        <div class="success-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="success-title">You're booked!</div>
+        <div class="success-sub">Your Google Meet link is ready. Add the event to your calendar below.</div>
+
+        <div class="meet-card" id="meetCard">
+          <div class="meet-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="24" height="24" rx="4" fill="#fff"/>
+              <path d="M14 8H4a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1z" fill="#1a73e8"/>
+              <path d="M17 10.5l3-2.5v8l-3-2.5V10.5z" fill="#34a853"/>
+            </svg>
+          </div>
+          <div class="meet-info">
+            <div class="meet-label">Google Meet</div>
+            <a id="meetLinkAnchor" href="#" target="_blank" class="meet-link">generating…</a>
+          </div>
+          <a id="meetJoinBtn" href="#" target="_blank" class="meet-join-btn">Join</a>
+        </div>
+
+        <div class="success-detail" id="successDetail"></div>
+
+        <a id="gcalBtn" href="#" target="_blank" class="btn-gcal">
+          <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21.5 6.5h-19A1.5 1.5 0 0 0 1 8v13a1.5 1.5 0 0 0 1.5 1.5h19A1.5 1.5 0 0 0 23 21V8a1.5 1.5 0 0 0-1.5-1.5z" fill="#4285F4"/>
+            <path d="M16.5 1v3m-9-3v3M1 9h22" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <rect x="5" y="13" width="3" height="3" rx="0.5" fill="#fff"/>
+            <rect x="10.5" y="13" width="3" height="3" rx="0.5" fill="#fff"/>
+            <rect x="16" y="13" width="3" height="3" rx="0.5" fill="#fff"/>
+          </svg>
+          Add to Google Calendar
+        </a>
+
+        <button class="btn-new" onclick="resetApp()">Book another appointment</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────
+let state = {
+  currentYear: null, currentMonth: null,
+  selectedDate: null, selectedTime: null,
+  today: new Date()
+};
+
+// Simulate unavailable slots (random seed by day)
+function getSlots(dateStr) {
+  const allMorning = ['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30'];
+  const allAfternoon = ['13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30'];
+  const allEvening = ['17:00','17:30','18:00'];
+  const seed = dateStr.split('-').reduce((a,b)=>a+parseInt(b),0);
+  const unavail = new Set();
+  [3,5,7,9,11].forEach((v,i)=>{ if(seed%v===i%3) unavail.add(allMorning[i%8]); });
+  [2,4,6].forEach((v,i)=>{ if(seed%v===0) unavail.add(allAfternoon[i*2+1]); });
+  return { morning: allMorning, afternoon: allAfternoon, evening: allEvening, unavail };
+}
+
+// Days in month that have slots (roughly weekdays)
+function hasSlotsOnDay(year, month, day) {
+  const d = new Date(year, month, day);
+  const dow = d.getDay();
+  return dow >= 1 && dow <= 5; // Mon-Fri
+}
+
+// ── Init ──────────────────────────────────────────────────────
+window.onload = () => {
+  const t = state.today;
+  state.currentYear = t.getFullYear();
+  state.currentMonth = t.getMonth();
+  renderCalendar('calGrid', false);
+  renderCalendar('calGrid2', false);
+};
+
+// ── Calendar Rendering ─────────────────────────────────────────
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_SHORT = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+function renderCalendar(gridId, mini) {
+  const { currentYear: yr, currentMonth: mo, today } = state;
+  document.getElementById('calMonthLabel').textContent = `${MONTHS[mo]} ${yr}`;
+  document.getElementById('calMonthLabel2').textContent = `${MONTHS[mo]} ${yr}`;
+
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+
+  DAYS_SHORT.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'cal-dow';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDow = new Date(yr, mo, 1).getDay();
+  const daysInMonth = new Date(yr, mo+1, 0).getDate();
+
+  for (let i = 0; i < firstDow; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day empty';
+    grid.appendChild(el);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    el.textContent = d;
+
+    const thisDate = new Date(yr, mo, d);
+    const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const isPast = thisDate < todayMid;
+    const isToday = thisDate.getTime() === todayMid.getTime();
+
+    if (isPast) { el.classList.add('past'); }
+    if (isToday) { el.classList.add('today'); }
+
+    const dateStr = `${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    if (!isPast && hasSlotsOnDay(yr, mo, d)) {
+      el.classList.add('has-slots');
+    }
+
+    if (state.selectedDate === dateStr) el.classList.add('selected');
+
+    el.addEventListener('click', () => {
+      if (isPast || !hasSlotsOnDay(yr, mo, d)) return;
+      state.selectedDate = dateStr;
+      state.selectedTime = null;
+      document.getElementById('step1Next').disabled = false;
+      document.getElementById('step2Next').disabled = true;
+      renderCalendar('calGrid', false);
+      renderCalendar('calGrid2', false);
+      renderSlots(dateStr);
+      updateSidebar();
+    });
+
+    grid.appendChild(el);
+  }
+}
+
+function prevMonth() {
+  if (state.currentMonth === 0) { state.currentMonth = 11; state.currentYear--; }
+  else state.currentMonth--;
+  renderCalendar('calGrid', false);
+  renderCalendar('calGrid2', false);
+  if (state.selectedDate) renderSlots(state.selectedDate);
+}
+
+function nextMonth() {
+  if (state.currentMonth === 11) { state.currentMonth = 0; state.currentYear++; }
+  else state.currentMonth++;
+  renderCalendar('calGrid', false);
+  renderCalendar('calGrid2', false);
+  if (state.selectedDate) renderSlots(state.selectedDate);
+}
+
+// ── Slots ──────────────────────────────────────────────────────
+function renderSlots(dateStr) {
+  const container = document.getElementById('slotsContainer');
+  container.innerHTML = '';
+  const { morning, afternoon, evening, unavail } = getSlots(dateStr);
+
+  const sections = [
+    { label: 'Morning', slots: morning },
+    { label: 'Afternoon', slots: afternoon },
+    { label: 'Evening', slots: evening }
+  ];
+
+  sections.forEach(({ label, slots }) => {
+    const lbl = document.createElement('div');
+    lbl.className = 'time-section-label';
+    lbl.textContent = label;
+    container.appendChild(lbl);
+
+    const grid = document.createElement('div');
+    grid.className = 'time-grid';
+
+    slots.forEach(t => {
+      const btn = document.createElement('div');
+      btn.className = 'time-slot';
+      btn.textContent = formatTime(t);
+      if (unavail.has(t)) { btn.classList.add('unavailable'); }
+      if (state.selectedTime === t) btn.classList.add('selected');
+
+      btn.addEventListener('click', () => {
+        if (unavail.has(t)) return;
+        state.selectedTime = t;
+        document.getElementById('step2Next').disabled = false;
+        renderSlots(dateStr);
+        updateSidebar();
+      });
+      grid.appendChild(btn);
+    });
+    container.appendChild(grid);
+  });
+}
+
+function formatTime(t) {
+  const [h, m] = t.split(':').map(Number);
+  const ampm = h < 12 ? 'AM' : 'PM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+// ── Sidebar ────────────────────────────────────────────────────
+function updateSidebar() {
+  const summary = document.getElementById('selectedSummary');
+  const dateEl = document.getElementById('summaryDate');
+  const timeEl = document.getElementById('summaryTime');
+
+  if (state.selectedDate) {
+    const [yr, mo, d] = state.selectedDate.split('-').map(Number);
+    const dateObj = new Date(yr, mo-1, d);
+    const dayName = dateObj.toLocaleDateString('en-US', { weekday:'long' });
+    const dateStr = dateObj.toLocaleDateString('en-US', { month:'long', day:'numeric', year:'numeric' });
+    dateEl.textContent = `${dayName}, ${dateStr}`;
+    summary.classList.add('visible');
+  }
+
+  if (state.selectedTime) {
+    timeEl.textContent = formatTime(state.selectedTime) + ' · 30 min';
+  } else {
+    timeEl.textContent = '';
+  }
+
+  // Update step 3 badge
+  if (state.selectedDate && state.selectedTime) {
+    const [yr, mo, d] = state.selectedDate.split('-').map(Number);
+    const dateObj = new Date(yr, mo-1, d);
+    const ds = dateObj.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+    document.getElementById('confirmBadge').innerHTML = `
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      ${ds} · ${formatTime(state.selectedTime)}
+    `;
+  }
+}
+
+// ── Navigation ──────────────────────────────────────────────────
+function goToStep(n) {
+  if (n === 2 && !state.selectedDate) return;
+  if (n === 3 && (!state.selectedDate || !state.selectedTime)) return;
+
+  ['step1','step2','step3','stepSuccess'].forEach((id,i) => {
+    document.getElementById(id).classList.remove('active');
+  });
+  document.getElementById(`step${n}`).classList.add('active');
+
+  ['nav1','nav2','nav3'].forEach((id, i) => {
+    const btn = document.getElementById(id);
+    btn.classList.remove('active','done');
+    if (i+1 === n) btn.classList.add('active');
+    else if (i+1 < n) { btn.classList.add('done'); btn.disabled = false; }
+    else btn.disabled = n <= i;
+  });
+
+  if (n === 2) {
+    document.getElementById('step2Sub').textContent =
+      `Showing slots for ${document.getElementById('summaryDate').textContent || 'selected date'}`;
+    if (state.selectedDate) renderSlots(state.selectedDate);
+  }
+}
+
+// ── Submit ──────────────────────────────────────────────────────
+function submitBooking() {
+  const first = document.getElementById('firstName').value.trim();
+  const last  = document.getElementById('lastName').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const agenda = document.getElementById('agenda').value.trim();
+
+  if (!first || !last || !email || !agenda) {
+    // Simple highlight
+    [['firstName',first],['lastName',last],['email',email],['agenda',agenda]].forEach(([id,v])=>{
+      document.getElementById(id).style.borderColor = v ? 'var(--stone-100)' : '#e05c5c';
+    });
+    return;
+  }
+
+  const [yr, mo, d] = state.selectedDate.split('-').map(Number);
+  const dateObj = new Date(yr, mo-1, d);
+  const dateDisplay = dateObj.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  document.getElementById('successDetail').innerHTML = `
+    <div class="success-detail-row">
+      <span class="success-detail-label">Host</span>
+      <span class="success-detail-val">Chinmaiye Gandhi</span>
+    </div>
+    <div class="success-detail-row">
+      <span class="success-detail-label">Date</span>
+      <span class="success-detail-val">${dateDisplay}</span>
+    </div>
+    <div class="success-detail-row">
+      <span class="success-detail-label">Time</span>
+      <span class="success-detail-val">${formatTime(state.selectedTime)}</span>
+    </div>
+    <div class="success-detail-row">
+      <span class="success-detail-label">Guest</span>
+      <span class="success-detail-val">${first} ${last}</span>
+    </div>
+    <div class="success-detail-row">
+      <span class="success-detail-label">Email</span>
+      <span class="success-detail-val">${email}</span>
+    </div>
+  `;
+
+  // Generate Google Meet link
+  const meetLink = generateMeetLink();
+  document.getElementById('meetLinkAnchor').href = meetLink;
+  document.getElementById('meetLinkAnchor').textContent = meetLink.replace('https://', '');
+  document.getElementById('meetJoinBtn').href = meetLink;
+
+  ['step1','step2','step3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('stepSuccess').classList.add('active');
+
+  // Set Google Calendar link (includes Meet link)
+  const gcalUrl = buildGCalUrl(state.selectedDate, state.selectedTime, `${first} ${last}`, email, agenda, meetLink);
+  document.getElementById('gcalBtn').href = gcalUrl;
+
+  ['nav1','nav2','nav3'].forEach(id => {
+    const btn = document.getElementById(id);
+    btn.classList.remove('active','done');
+    btn.disabled = true;
+  });
+}
+
+function resetApp() {
+  state.selectedDate = null;
+  state.selectedTime = null;
+  const t = state.today;
+  state.currentYear = t.getFullYear();
+  state.currentMonth = t.getMonth();
+
+  document.getElementById('selectedSummary').classList.remove('visible');
+  document.getElementById('step1Next').disabled = true;
+  ['firstName','lastName','email','agenda'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).style.borderColor = '';
+  });
+
+  ['stepSuccess','step2','step3'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('step1').classList.add('active');
+
+  document.getElementById('nav1').classList.add('active');
+  document.getElementById('nav1').disabled = false;
+  document.getElementById('nav2').classList.remove('active','done');
+  document.getElementById('nav2').disabled = true;
+  document.getElementById('nav3').classList.remove('active','done');
+  document.getElementById('nav3').disabled = true;
+
+  renderCalendar('calGrid', false);
+  renderCalendar('calGrid2', false);
+}
+
+// ── Google Meet Link Generator ──────────────────────────────────
+function generateMeetLink() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz';
+  const seg = n => Array.from({length: n}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `https://meet.google.com/${seg(3)}-${seg(4)}-${seg(3)}`;
+}
+
+// ── Google Calendar URL ─────────────────────────────────────────
+function buildGCalUrl(dateStr, timeStr, guestName, guestEmail, agenda, meetLink) {
+  const [yr, mo, d] = dateStr.split('-').map(Number);
+  const [h, m] = timeStr.split(':').map(Number);
+
+  const startDate = new Date(yr, mo - 1, d, h, m, 0);
+  const endDate = new Date(startDate.getTime() + 30 * 60 * 1000);
+
+  const fmt = dt =>
+    dt.getFullYear().toString() +
+    String(dt.getMonth() + 1).padStart(2, '0') +
+    String(dt.getDate()).padStart(2, '0') + 'T' +
+    String(dt.getHours()).padStart(2, '0') +
+    String(dt.getMinutes()).padStart(2, '0') + '00';
+
+  const details =
+    `📹 Join Google Meet: ${meetLink}\n\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `30-minute consultation with Chinmaiye Gandhi\n\n` +
+    `Guest: ${guestName}\nEmail: ${guestEmail}\n\n` +
+    `Agenda:\n${agenda}`;
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: 'Consultation with Chinmaiye Gandhi',
+    dates: `${fmt(startDate)}/${fmt(endDate)}`,
+    details,
+    location: meetLink,
+    add: guestEmail,
+  });
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+</script>
+</body>
+</html>
